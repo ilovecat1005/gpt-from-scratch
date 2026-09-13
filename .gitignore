@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+ckpt/
+data/raw-*.json
+.DS_Store

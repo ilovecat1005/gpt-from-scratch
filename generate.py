@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--prompt", default="《", help="開頭文字（預設從新詩開始）")
+    parser.add_argument("--prompt", default="，", help="開頭文字（預設以逗號起頭，貼近詩句節奏）")
     parser.add_argument("--chars", type=int, default=220)
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--top-k", type=int, default=40)

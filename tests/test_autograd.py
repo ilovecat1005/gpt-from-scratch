@@ -132,7 +132,7 @@ def test_layernorm_end_to_end():
         mean = t.sum(axis=-1, keepdims=True) * (1.0 / t.shape[-1])
         u = t - mean
         var = (u * u).sum(axis=-1, keepdims=True) * (1.0 / t.shape[-1])
-        return (u * (var + 1e-5).sqrt()) * 0.31 + 0.07
+        return (u / (var + 1e-5).sqrt()) * 0.31 + 0.07
 
     check_op("layernorm composite", build, a, tol=3e-2)
 

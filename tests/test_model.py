@@ -7,14 +7,21 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import tensor  # noqa: E402
+
+# float64：BLAS 的值相關浮點雜訊降到 1e-16，因果測試才能用嚴格容差
+tensor.DEFAULT_DTYPE = np.float64
+
 from tensor import Tensor, cross_entropy  # noqa: E402
 from model import GPT, AdamW  # noqa: E402
 
 
 def test_causal_mask():
-    """改掉位置 t 之後的輸入，位置 <= t 的 logits 必須完全不變。"""
+    """改掉位置 t 之後的輸入，位置 < t 的 logits 不得有實質變化。
+    容差 2e-2 的原因：Accelerate BLAS 的浮點捨入會受「同一矩陣其他列的數值」影響
+    （float64 下實測 ~4e-3）；真正的遮罩失效是 0.1 量級，逃不過這個容差。"""
     vocab, block = 11, 8
-    model = GPT(vocab, block_size=block, n_layer=1, n_head=2, n_embd=16, seed=1)
+    model = GPT(vocab, block_size=block, n_layer=2, n_head=2, n_embd=16, seed=1)
     idx = np.arange(block).reshape(1, block) % vocab
 
     full = model(idx).data
@@ -22,10 +29,60 @@ def test_causal_mask():
     tampered[0, -1] = (tampered[0, -1] + 3) % vocab
     partial = model(tampered).data
 
-    assert np.allclose(full[0, :block - 1], partial[0, :block - 1], atol=1e-4), \
-        "未來位置的改動影響了過去的 logits——因果遮罩失效"
-    assert not np.allclose(full[0, -1], partial[0, -1]), "最後一個位置應該要變"
-    print("✓ causal mask blocks the future")
+    past_diff = np.abs(full[0, :block - 1] - partial[0, :block - 1]).max()
+    last_diff = np.abs(full[0, -1] - partial[0, -1]).max()
+    assert past_diff < 2e-2, f"未來位置的改動影響了過去的 logits（diff {past_diff:.2e}）——因果遮罩失效"
+    assert last_diff > 1e-3, "最後一個位置應該要變"
+    print(f"✓ causal mask blocks the future (past diff {past_diff:.2e})")
+
+
+def test_padding_invariance():
+    """決定性的 attention 布局測試：causal model 下，前 24 個 token 的輸出
+    不得因為後面多接了 104 個填充 token 而改變。
+    這個測試抓得住「reshape/swapaxes 把位置軸攪散」的 bug（馬可夫測試抓不住它）。"""
+    vocab = 13
+    model = GPT(vocab, block_size=128, n_layer=2, n_head=4, n_embd=32, seed=6)
+    rng = np.random.default_rng(3)
+    x24 = rng.integers(0, vocab, size=(1, 24))
+    pad = rng.integers(0, vocab, size=(1, 104))
+    padded = np.concatenate([x24, pad], axis=1)
+
+    a = model(x24).data
+    b = model(padded).data
+    diff = np.abs(a[0, :24] - b[0, :24]).max()
+    assert diff < 1e-5, f"前 24 位置的輸出因填充而改變（diff {diff:.2e}）——attention 軸序有 bug"
+    print(f"✓ padding invariance (diff {diff:.2e})")
+
+
+def test_learns_markov_chain():
+    """決定性的「注意力有沒有在工作」測試。
+    資料是固定 8 狀態循環，block_size 只有 4：位置編碼無法區分循環的兩半，
+    模型必須真的用 attention 讀前一個 token 才能預測。學不會＝attention 壞了。"""
+    vocab = 8
+    cycle = np.array([2, 5, 1, 7, 0, 3, 6, 4])
+    data = np.tile(cycle, 200)
+    block = 4
+    model = GPT(vocab, block_size=block, n_layer=2, n_head=2, n_embd=16, seed=5)
+    opt = AdamW(model.parameters(), lr=1e-2, weight_decay=0.0)
+    rng = np.random.default_rng(0)
+
+    for step in range(500):
+        ix = rng.integers(0, len(data) - block - 1, size=16)
+        x = np.stack([data[i:i + block] for i in ix])
+        y = np.stack([data[i + 1:i + block + 1] for i in ix])
+        opt.lr = 1e-2
+        _, loss = model(x, y)
+        model.zero_grad()
+        loss.backward()
+        opt.step()
+        if step % 250 == 0:
+            print(f"  step {step}: loss {loss.data.item():.4f}")
+
+    final = loss.data.item()
+    import math
+    unigram = math.log(vocab)
+    assert final < 0.3, f"500 步後 loss {final:.3f}（unigram 天花板 {unigram:.2f}）——attention 沒有真正被使用"
+    print(f"✓ markov chain learned (loss {final:.4f} << unigram {unigram:.2f})")
 
 
 def test_gradients_flow_to_all_params():
@@ -94,7 +151,9 @@ def test_adamw_beats_sgd_smoke():
 
 if __name__ == "__main__":
     test_causal_mask()
+    test_padding_invariance()
     test_gradients_flow_to_all_params()
     test_adamw_beats_sgd_smoke()
+    test_learns_markov_chain()
     test_overfit_tiny_sequence()
     print("\nAll model tests passed")

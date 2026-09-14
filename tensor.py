@@ -4,10 +4,14 @@
 
 import numpy as np
 
+# 全域預設 dtype。測試可設成 float64：BLAS 的浮點雜訊會降到 1e-16 量級，
+# 讓「因果遮罩」這類需要嚴格數值比較的測試變得可行。
+DEFAULT_DTYPE = np.float32
+
 
 class Tensor:
-    def __init__(self, data, dtype=np.float32, _children=(), _op=""):
-        self.data = np.asarray(data, dtype=dtype)
+    def __init__(self, data, dtype=None, _children=(), _op=""):
+        self.data = np.asarray(data, dtype=dtype if dtype is not None else DEFAULT_DTYPE)
         self.grad = None
         self._backward = lambda: None
         self._prev = tuple(_children)
@@ -16,7 +20,7 @@ class Tensor:
     # ---- 工具 ----
 
     @staticmethod
-    def _wrap(other, dtype=np.float32):
+    def _wrap(other, dtype=None):
         return other if isinstance(other, Tensor) else Tensor(other, dtype=dtype)
 
     @property

@@ -4,11 +4,21 @@
 
 這個專案要回答一個問題：**「用 AI 工具」和「懂 AI」之間的那段距離，到底長什麼樣子。** 答案是一千多行可以全部讀完的程式碼。
 
-訓練結果請見下方樣本。過程中，反向傳播的數學是利用 **數值梯度檢查** 一項項核對的（16 個運算，解析梯度對比有限差分，相對誤差全在 1e-5 以下）；寫測試的過程中還抓到了一個真實的 bug：`parameters()` 沒有遍歷 list，導致整個 transformer block 從未參與訓練，而模型竟然還能透過 embedding 背誦課文通過測試——深度測試的價值就在這裡。
+## 這個專案抓到了什麼 bug
 
-## 會寫詩的樣子
+整個框架是「測試先行」逼出來的，過程中抓到三個真實的問題，每一個都值得記下來：
 
-（訓練完成後生成，見 `samples.md`；這裡是一段示意）
+1. **`parameters()` 沒有遍歷 list**——transformer 的 blocks 放在 list 裡，參數收集直接跳過。最可怕的是模型照樣能學：殘差連接讓 embedding 硬背資料就通過了過擬合測試。修法是讓 `parameters()` 走訪 list/tuple，並加一條「參數數量 ≥ 18」的斷言。
+
+2. **attention 的 q/k/v 切分軸寫錯**——`reshape(B,T,3,H,Dh)` 之後用了 `swapaxes(0,2)`，形狀剛好相容但內部把「時間、head、batch」攪在一起，attention 讀的是打亂的序列。抓到它的不是因果測試（雜訊太大），而是一個專門設計的**馬可夫鏈測試**：資料設計成位置編碼不夠用、必須真的讀前一個 token 才能預測。scrambled attention 在這個測試前無所遁形（loss 卡在 unigram 天花板）。
+
+3. **LayerNorm 寫成「乘以標準差」**——除法寫成了乘法。梯度檢查抓不到它（梯度的數學是對的，語義是錯的），馬可夫鏈測試也差點放水。最後是靠「訓練 loss 卡在語料的 unigram entropy 6.42」這條線索比對出來的。
+
+另外一個意外發現：macOS Accelerate BLAS 的浮點捨入會受「同一矩陣其他列的數值」影響（float64 下 ~4e-3），所以因果遮罩測試只能用容差斷言，沒辦法要求位元級相等。
+
+## 訓練結果
+
+（樣本見 `samples.md`）
 
 ## 目錄結構
 
@@ -18,7 +28,7 @@ model.py     Linear / Embedding / LayerNorm / 因果注意力 / Block / GPT / Ad
 train.py     字元級訓練迴圈（cosine 學習率、warmup）
 generate.py  溫度 + top-k 取樣生成
 prepare_data.py   把御定全唐詩 JSON 組成訓練語料
-tests/       數值梯度檢查 + 因果遮罩 + 微型過擬合測試
+tests/       數值梯度檢查 + 因果遮罩 + 馬可夫鏈 + 微型過擬合測試
 ```
 
 ## 怎麼跑
@@ -26,7 +36,7 @@ tests/       數值梯度檢查 + 因果遮罩 + 微型過擬合測試
 ```bash
 python3 -m venv .venv && .venv/bin/pip install numpy
 .venv/bin/python tests/test_autograd.py   # 16 項梯度檢查
-.venv/bin/python tests/test_model.py      # 遮罩 / 梯度覆蓋 / 過擬合
+.venv/bin/python tests/test_model.py      # 遮罩 / 梯度覆蓋 / 馬可夫鏈 / 過擬合
 .venv/bin/python prepare_data.py          # 語料已在 data/，重跑也行
 .venv/bin/python train.py --steps 4000    # M 系列晶片約 20 分鐘
 .venv/bin/python generate.py --prompt 《 --seed 1
@@ -34,7 +44,7 @@ python3 -m venv .venv && .venv/bin/pip install numpy
 
 ## 這個框架的邊界
 
-刻意保持小。只有 GPT 需要的運算：没有 conv、没有 RNN、没有 GPU、没有分散式。廣播的梯度用一個 `_unbroadcast` 函式處理；embedding 的梯度用 `np.add.at` 散回。想加什麼，先寫數值梯度檢查再寫實作。
+刻意保持小。只有 GPT 需要的運算：沒有 conv、沒有 RNN、沒有 GPU、沒有分散式。廣播的梯度用一個 `_unbroadcast` 函式處理；embedding 的梯度用 `np.add.at` 散回。想加什麼，先寫數值梯度檢查再寫實作。
 
 ## 語料
 

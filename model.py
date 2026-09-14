@@ -58,7 +58,7 @@ class LayerNorm(Module):
         mean = x.sum(axis=-1, keepdims=True) * (1.0 / x.shape[-1])
         u = x - mean
         var = (u * u).sum(axis=-1, keepdims=True) * (1.0 / x.shape[-1])
-        xhat = u * (var + self.eps).sqrt()  # 除以標準差（用乘法寫，少一個除法 op）
+        xhat = u / (var + self.eps).sqrt()
         return xhat * self.g + self.b
 
 
@@ -75,7 +75,9 @@ class CausalSelfAttention(Module):
     def __call__(self, x):
         B, T, C = x.shape
         qkv = self.qkv(x).reshape(B, T, 3, self.n_head, self.dh)
-        q, k, v = qkv.swapaxes(0, 2)[0], qkv.swapaxes(0, 2)[1], qkv.swapaxes(0, 2)[2]  # 各自 (B, T, H, Dh)
+        # axis 2 是 q/k/v 選擇軸：[:, :, i] → (B, T, H, Dh)
+        # swapaxes(1, 2) → (B, H, T, Dh)，reshape 成 (B*H, T, Dh) 才是正確布局
+        q, k, v = qkv[:, :, 0], qkv[:, :, 1], qkv[:, :, 2]
         q = q.swapaxes(1, 2).reshape(B * self.n_head, T, self.dh)  # (B*H, T, Dh)
         k = k.swapaxes(1, 2).reshape(B * self.n_head, T, self.dh)
         v = v.swapaxes(1, 2).reshape(B * self.n_head, T, self.dh)

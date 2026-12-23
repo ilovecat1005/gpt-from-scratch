@@ -93,9 +93,9 @@ def test_gradients_flow_to_all_params():
     _, loss = model(idx, targets)
     loss.backward()
     # 2 層 GPT（3 個 Linear×2 + 2×LayerNorm×2 + embeddings）至少要有 18 個參數張量被收集到
-    assert len(model.parameters()) >= 18, f"parameters() 只收集到 {len(model.parameters())} 個——blocks 是否没被走訪？"
+    assert len(model.parameters()) >= 18, f"parameters() 只收集到 {len(model.parameters())} 個——blocks 是否沒被走訪？"
     missing = [i for i, p in enumerate(model.parameters()) if p.grad is None]
-    assert not missing, f"{len(missing)} 個參數没有收到梯度"
+    assert not missing, f"{len(missing)} 個參數沒有收到梯度"
     total = sum(p.grad.sum() for p in model.parameters())
     assert np.isfinite(total), "梯度出現 NaN/Inf"
     print(f"✓ gradients reach all {len(model.parameters())} params, loss={loss.data.item():.3f}")
@@ -145,8 +145,25 @@ def test_adamw_beats_sgd_smoke():
         loss.backward()
         opt.step()
         losses.append(loss.data.item())
-    assert losses[-1] < losses[0], f"30 步後 loss 没有下降: {losses[0]:.3f} -> {losses[-1]:.3f}"
+    assert losses[-1] < losses[0], f"30 步後 loss 沒有下降: {losses[0]:.3f} -> {losses[-1]:.3f}"
     print(f"✓ adamw minimizes: {losses[0]:.3f} -> {losses[-1]:.3f}")
+
+
+def test_adamw_decoupled_weight_decay():
+    """AdamW 的 weight decay 直接套在權重上，不經過動量。
+    梯度為 0 時，更新後權重必須剛好是 w * (1 - lr * weight_decay)；
+    舊寫法把 decay 加進梯度（Adam + L2），Adam 會把梯度正規化，
+    結果接近 w - lr * sign(w)，過不了這個測試。"""
+    w = Tensor(np.array([[2.0, -4.0], [0.5, 1.0]]))
+    w.grad = np.zeros_like(w.data)
+    bias = Tensor(np.array([3.0, -3.0]))
+    bias.grad = np.zeros_like(bias.data)
+    opt = AdamW([w, bias], lr=0.1, weight_decay=0.5)
+    opt.step()
+    expected = np.array([[2.0, -4.0], [0.5, 1.0]]) * (1 - 0.1 * 0.5)
+    assert np.allclose(w.data, expected), f"decoupled decay 錯誤: {w.data} != {expected}"
+    assert np.allclose(bias.data, [3.0, -3.0]), "1 維參數不應被 weight decay"
+    print("✓ adamw decoupled weight decay")
 
 
 if __name__ == "__main__":
@@ -154,6 +171,7 @@ if __name__ == "__main__":
     test_padding_invariance()
     test_gradients_flow_to_all_params()
     test_adamw_beats_sgd_smoke()
+    test_adamw_decoupled_weight_decay()
     test_learns_markov_chain()
     test_overfit_tiny_sequence()
     print("\nAll model tests passed")

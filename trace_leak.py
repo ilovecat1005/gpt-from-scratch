@@ -1,13 +1,9 @@
-import numpy as np, pickle
-from model import GPT
+import numpy as np
+from checkpoint import load_checkpoint
 from tensor import Tensor
 
-with open("ckpt/checkpoint.pkl", "rb") as f:
-    ckpt = pickle.load(f)
-model = GPT(**ckpt["config"])
-itos = ckpt["vocab"]; stoi = {c: i for i, c in enumerate(itos)}
-for p, d in zip(model.parameters(), ckpt["params"]):
-    p.data = d
+model, itos, _meta = load_checkpoint("ckpt")
+stoi = {c: i for i, c in enumerate(itos)}
 text = open("data/poems.txt", encoding="utf-8").read()
 ids = np.array([stoi[c] for c in text[:500]], dtype=np.int64)
 pad = np.full(104, stoi["\n"], dtype=np.int64)

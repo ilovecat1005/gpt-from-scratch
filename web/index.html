@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>唐詩生成器 — 從零手寫的 GPT 在瀏覽器裡寫詩</title>
+<meta name="description" content="只用 NumPy 手寫自動微分與 GPT，在唐詩語料上訓練，模型直接在你的瀏覽器裡執行，看得到它怎麼選字。">
+<style>
+  :root {
+    --paper: #f7f3ea; --ink: #26221c; --muted: #6f675a; --line: #d8cfbc;
+    --accent: #9a3b26; --accent-soft: rgba(154, 59, 38, .14); --panel: #fffdf7;
+    --given: #9a3b26;
+  }
+  :root[data-theme="dark"] {
+    --paper: #1c1a17; --ink: #ece5d8; --muted: #a89e8d; --line: #3d382f;
+    --accent: #e08a6d; --accent-soft: rgba(224, 138, 109, .18); --panel: #262320;
+    --given: #e08a6d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #1c1a17; --ink: #ece5d8; --muted: #a89e8d; --line: #3d382f;
+      --accent: #e08a6d; --accent-soft: rgba(224, 138, 109, .18); --panel: #262320;
+      --given: #e08a6d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    line-height: 1.7;
+  }
+  header, main, footer { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 40px; display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+  h1 { font-size: clamp(28px, 5vw, 44px); margin: 0; letter-spacing: .12em; font-weight: 700; }
+  .subtitle { color: var(--muted); margin: 8px 0 0; max-width: 42em; }
+  button, input, select { font: inherit; color: inherit; }
+  button {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+    padding: 6px 14px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff8f0; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 28px; margin: 28px 0; align-items: start; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+  .controls { border-top: 3px double var(--line); padding-top: 16px; display: grid; gap: 14px; }
+  .controls label { display: grid; gap: 4px; font-size: 15px; }
+  .controls input[type="text"], .controls input[type="number"] {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%;
+  }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tabs button[aria-pressed="true"], .segmented button[aria-pressed="true"] {
+    background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700;
+  }
+  .hint { color: var(--muted); font-size: 14px; margin: 0; }
+  .error { color: var(--accent); min-height: 1.7em; margin: 0; }
+  .poem-wrap { border: 1px solid var(--line); background: var(--panel); padding: 28px 20px; overflow-x: auto; }
+  .poem {
+    writing-mode: vertical-rl; margin: 0 auto; min-height: 340px;
+    font-size: clamp(26px, 4.5vw, 38px); letter-spacing: .18em; line-height: 2.1;
+  }
+  .poem .line { display: block; }
+  .token {
+    background: none; border: none; padding: 2px 3px; margin: 0; cursor: pointer;
+    font: inherit; border-radius: 4px; line-height: 1.25;
+  }
+  .token:hover { background: var(--accent-soft); }
+  .token.given, .token.chosen { color: var(--given); font-weight: 700; }
+  .token.punctuation { color: var(--muted); }
+  .token.selected { outline: 2px solid var(--accent); }
+  .detail { border-top: 3px double var(--line); margin-top: 24px; padding-top: 16px; }
+  .candidates { display: grid; gap: 6px; max-width: 520px; }
+  .candidate {
+    display: grid; grid-template-columns: 2em 1fr 4.5em; gap: 10px; align-items: center;
+    text-align: left; width: 100%;
+  }
+  .candidate .bar { height: 10px; background: var(--accent-soft); position: relative; }
+  .candidate .bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); display: block; }
+  .compare { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 16px 0 8px; }
+  @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+  .compare article { border-top: 1px solid var(--line); padding-top: 10px; }
+  .compare h3 { margin: 0 0 6px; font-size: 16px; }
+  .compare pre { font: inherit; white-space: pre-wrap; margin: 0; font-size: 19px; letter-spacing: .08em; }
+  footer { color: var(--muted); font-size: 14px; padding-bottom: 44px; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 16px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>唐詩生成器</h1>
+    <p class="subtitle">模型從頭手寫：只用 NumPy 寫自動微分與 GPT，在唐詩語料上訓練，現在直接在你的瀏覽器裡執行。點詩裡的任何一個字，看它當時在哪些字之間猶豫、注意力放在哪裡。</p>
+  </div>
+  <button id="theme" type="button" aria-pressed="false">深色</button>
+</header>
+
+<main>
+  <div class="layout">
+    <section class="controls" aria-label="生成設定">
+      <div class="row tabs" role="group" aria-label="模式">
+        <button id="mode-continue" type="button" aria-pressed="true">接著寫</button>
+        <button id="mode-acrostic" type="button" aria-pressed="false">藏頭詩</button>
+      </div>
+      <label>
+        <span id="prompt-label">開頭（1 到 10 個字）</span>
+        <input id="prompt" type="text" value="明月光" maxlength="12" autocomplete="off">
+      </label>
+      <div class="row segmented" role="group" aria-label="句長">
+        <span>句長</span>
+        <button id="len-5" type="button" aria-pressed="true">五言</button>
+        <button id="len-7" type="button" aria-pressed="false">七言</button>
+      </div>
+      <label>
+        溫度 <span id="temperature-value">0.8</span>
+        <input id="temperature" type="range" min="0.2" max="1.5" step="0.05" value="0.8">
+      </label>
+      <label>
+        種子（同輸入同種子，結果相同）
+        <input id="seed" type="number" value="7" min="0" step="1">
+      </label>
+      <div class="row">
+        <button id="generate" class="primary" type="button">生成</button>
+        <button id="copy" type="button">複製這首詩</button>
+        <button id="featured" type="button">精選範例（藏頭「山水花月」，種子 9）</button>
+      </div>
+      <p class="error" id="error" role="alert"></p>
+      <p class="hint">句長、標點位置與藏頭字是程式排的格式，不是模型學會的；模型只決定每個位置填哪個字。朱紅色是你給的字。</p>
+      <p class="hint" id="model-info">模型載入中…</p>
+    </section>
+
+    <section aria-label="生成的詩">
+      <div class="poem-wrap">
+        <div class="poem" id="poem" aria-label="詩，點字查看候選與注意力"></div>
+      </div>
+      <p class="sr-only" id="status" aria-live="polite"></p>
+
+      <section class="detail" id="detail" hidden>
+        <h2 id="detail-title">這個字</h2>
+        <p class="hint" id="detail-note"></p>
+        <div class="candidates" id="candidates"></div>
+        <div class="row" style="margin-top:16px">
+          <label>注意力層
+            <select id="attn-layer"></select>
+          </label>
+          <label>Head
+            <select id="attn-head"></select>
+          </label>
+        </div>
+        <p class="hint">詩裡底色越深的字，是這個位置在選定的層與 head 注意力放得越多的字。</p>
+      </section>
+    </section>
+  </div>
+
+  <section aria-label="訓練前後對照">
+    <h2>訓練前後，同一個開頭</h2>
+    <p class="hint">同樣的輸入與種子，分別用第 0 步、中段與最佳驗證 loss 的權重生成。差別就是訓練本身。</p>
+    <button id="compare" type="button">產生對照</button>
+    <div class="compare" id="compare-results"></div>
+  </section>
+</main>
+
+<footer>
+  <p id="about"></p>
+  <p>語料來自御定全唐詩（chinese-poetry，公版領域），過濾後 2,529 首、約 19.6 萬字。你的輸入只在這台裝置上運算，不會傳出去。</p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

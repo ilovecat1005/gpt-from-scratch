@@ -4,3 +4,6 @@ __pycache__/
 ckpt/
 data/raw-*.json
 .DS_Store
+ckpt-display-*/
+runs/timing*.csv
+__pycache__/

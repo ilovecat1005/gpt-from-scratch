@@ -2,12 +2,11 @@
 # 用法：python3 generate.py [--prompt 《靜夜思》] [--chars 220] [--temperature 0.8] [--top-k 40]
 
 import argparse
-import pickle
 from pathlib import Path
 
 import numpy as np
 
-from model import GPT
+from checkpoint import load_checkpoint
 
 ROOT = Path(__file__).resolve().parent
 
@@ -19,16 +18,11 @@ def main():
     parser.add_argument("--temperature", type=float, default=0.8)
     parser.add_argument("--top-k", type=int, default=40)
     parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--ckpt", default=str(ROOT / "ckpt" / "checkpoint.pkl"))
+    parser.add_argument("--ckpt", default=str(ROOT / "ckpt"), help="checkpoint 資料夾（checkpoint.npz + config.json）")
     args = parser.parse_args()
 
-    with open(args.ckpt, "rb") as f:
-        ckpt = pickle.load(f)
-    model = GPT(**ckpt["config"])
-    itos = ckpt["vocab"]
+    model, itos, _meta = load_checkpoint(args.ckpt)
     stoi = {c: i for i, c in enumerate(itos)}
-    for p, data in zip(model.parameters(), ckpt["params"]):
-        p.data = data
 
     rng = np.random.default_rng(args.seed)
     idx = np.array([[stoi.get(c, 0) for c in args.prompt]], dtype=np.int64)

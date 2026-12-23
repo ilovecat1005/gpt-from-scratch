@@ -1,0 +1,478 @@
+{
+  "vocab_size": 4429,
+  "block_size": 64,
+  "n_layer": 4,
+  "n_head": 4,
+  "n_embd": 128,
+  "tensors": [
+    {
+      "name": "tok_emb.weight",
+      "shape": [
+        4429,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 0
+    },
+    {
+      "name": "pos_emb.weight",
+      "shape": [
+        64,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1133824
+    },
+    {
+      "name": "blocks.0.ln1.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1150208
+    },
+    {
+      "name": "blocks.0.ln1.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1150464
+    },
+    {
+      "name": "blocks.0.attn.qkv.W",
+      "shape": [
+        128,
+        384
+      ],
+      "dtype": "float16",
+      "offset": 1150720
+    },
+    {
+      "name": "blocks.0.attn.qkv.b",
+      "shape": [
+        384
+      ],
+      "dtype": "float16",
+      "offset": 1249024
+    },
+    {
+      "name": "blocks.0.attn.proj.W",
+      "shape": [
+        128,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1249792
+    },
+    {
+      "name": "blocks.0.attn.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1282560
+    },
+    {
+      "name": "blocks.0.ln2.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1282816
+    },
+    {
+      "name": "blocks.0.ln2.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1283072
+    },
+    {
+      "name": "blocks.0.mlp.fc.W",
+      "shape": [
+        128,
+        512
+      ],
+      "dtype": "float16",
+      "offset": 1283328
+    },
+    {
+      "name": "blocks.0.mlp.fc.b",
+      "shape": [
+        512
+      ],
+      "dtype": "float16",
+      "offset": 1414400
+    },
+    {
+      "name": "blocks.0.mlp.proj.W",
+      "shape": [
+        512,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1415424
+    },
+    {
+      "name": "blocks.0.mlp.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1546496
+    },
+    {
+      "name": "blocks.1.ln1.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1546752
+    },
+    {
+      "name": "blocks.1.ln1.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1547008
+    },
+    {
+      "name": "blocks.1.attn.qkv.W",
+      "shape": [
+        128,
+        384
+      ],
+      "dtype": "float16",
+      "offset": 1547264
+    },
+    {
+      "name": "blocks.1.attn.qkv.b",
+      "shape": [
+        384
+      ],
+      "dtype": "float16",
+      "offset": 1645568
+    },
+    {
+      "name": "blocks.1.attn.proj.W",
+      "shape": [
+        128,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1646336
+    },
+    {
+      "name": "blocks.1.attn.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1679104
+    },
+    {
+      "name": "blocks.1.ln2.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1679360
+    },
+    {
+      "name": "blocks.1.ln2.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1679616
+    },
+    {
+      "name": "blocks.1.mlp.fc.W",
+      "shape": [
+        128,
+        512
+      ],
+      "dtype": "float16",
+      "offset": 1679872
+    },
+    {
+      "name": "blocks.1.mlp.fc.b",
+      "shape": [
+        512
+      ],
+      "dtype": "float16",
+      "offset": 1810944
+    },
+    {
+      "name": "blocks.1.mlp.proj.W",
+      "shape": [
+        512,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1811968
+    },
+    {
+      "name": "blocks.1.mlp.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1943040
+    },
+    {
+      "name": "blocks.2.ln1.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1943296
+    },
+    {
+      "name": "blocks.2.ln1.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 1943552
+    },
+    {
+      "name": "blocks.2.attn.qkv.W",
+      "shape": [
+        128,
+        384
+      ],
+      "dtype": "float16",
+      "offset": 1943808
+    },
+    {
+      "name": "blocks.2.attn.qkv.b",
+      "shape": [
+        384
+      ],
+      "dtype": "float16",
+      "offset": 2042112
+    },
+    {
+      "name": "blocks.2.attn.proj.W",
+      "shape": [
+        128,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2042880
+    },
+    {
+      "name": "blocks.2.attn.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2075648
+    },
+    {
+      "name": "blocks.2.ln2.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2075904
+    },
+    {
+      "name": "blocks.2.ln2.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2076160
+    },
+    {
+      "name": "blocks.2.mlp.fc.W",
+      "shape": [
+        128,
+        512
+      ],
+      "dtype": "float16",
+      "offset": 2076416
+    },
+    {
+      "name": "blocks.2.mlp.fc.b",
+      "shape": [
+        512
+      ],
+      "dtype": "float16",
+      "offset": 2207488
+    },
+    {
+      "name": "blocks.2.mlp.proj.W",
+      "shape": [
+        512,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2208512
+    },
+    {
+      "name": "blocks.2.mlp.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2339584
+    },
+    {
+      "name": "blocks.3.ln1.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2339840
+    },
+    {
+      "name": "blocks.3.ln1.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2340096
+    },
+    {
+      "name": "blocks.3.attn.qkv.W",
+      "shape": [
+        128,
+        384
+      ],
+      "dtype": "float16",
+      "offset": 2340352
+    },
+    {
+      "name": "blocks.3.attn.qkv.b",
+      "shape": [
+        384
+      ],
+      "dtype": "float16",
+      "offset": 2438656
+    },
+    {
+      "name": "blocks.3.attn.proj.W",
+      "shape": [
+        128,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2439424
+    },
+    {
+      "name": "blocks.3.attn.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2472192
+    },
+    {
+      "name": "blocks.3.ln2.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2472448
+    },
+    {
+      "name": "blocks.3.ln2.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2472704
+    },
+    {
+      "name": "blocks.3.mlp.fc.W",
+      "shape": [
+        128,
+        512
+      ],
+      "dtype": "float16",
+      "offset": 2472960
+    },
+    {
+      "name": "blocks.3.mlp.fc.b",
+      "shape": [
+        512
+      ],
+      "dtype": "float16",
+      "offset": 2604032
+    },
+    {
+      "name": "blocks.3.mlp.proj.W",
+      "shape": [
+        512,
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2605056
+    },
+    {
+      "name": "blocks.3.mlp.proj.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2736128
+    },
+    {
+      "name": "ln_f.g",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2736384
+    },
+    {
+      "name": "ln_f.b",
+      "shape": [
+        128
+      ],
+      "dtype": "float16",
+      "offset": 2736640
+    },
+    {
+      "name": "head.W",
+      "shape": [
+        128,
+        4429
+      ],
+      "dtype": "float16",
+      "offset": 2736896
+    },
+    {
+      "name": "head.b",
+      "shape": [
+        4429
+      ],
+      "dtype": "float16",
+      "offset": 3870720
+    }
+  ],
+  "meta": {
+    "best_step": 1800,
+    "best_val_loss": 5.251,
+    "steps": 6000,
+    "seed": 1337,
+    "optimizer": "adamw",
+    "run_name": "display-4l128"
+  },
+  "snapshots": {
+    "step0": {
+      "file": "weights-step0.bin",
+      "step": 0
+    },
+    "mid": {
+      "file": "weights-mid.bin",
+      "step": 3000
+    }
+  }
+}

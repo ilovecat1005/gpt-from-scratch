@@ -146,6 +146,23 @@ class GPT(Module):
     def num_params(self):
         return sum(p.data.size for p in self.parameters())
 
+    def named_parameters(self):
+        # 穩定的參數命名，checkpoint 與網頁匯出都靠它對齊權重。
+        named = [("tok_emb.weight", self.tok_emb.W), ("pos_emb.weight", self.pos_emb.W)]
+        for i, block in enumerate(self.blocks):
+            prefix = f"blocks.{i}"
+            named += [
+                (f"{prefix}.ln1.g", block.ln1.g), (f"{prefix}.ln1.b", block.ln1.b),
+                (f"{prefix}.attn.qkv.W", block.attn.qkv.W), (f"{prefix}.attn.qkv.b", block.attn.qkv.b),
+                (f"{prefix}.attn.proj.W", block.attn.proj.W), (f"{prefix}.attn.proj.b", block.attn.proj.b),
+                (f"{prefix}.ln2.g", block.ln2.g), (f"{prefix}.ln2.b", block.ln2.b),
+                (f"{prefix}.mlp.fc.W", block.mlp.fc.W), (f"{prefix}.mlp.fc.b", block.mlp.fc.b),
+                (f"{prefix}.mlp.proj.W", block.mlp.proj.W), (f"{prefix}.mlp.proj.b", block.mlp.proj.b),
+            ]
+        named += [("ln_f.g", self.ln_f.g), ("ln_f.b", self.ln_f.b),
+                  ("head.W", self.head.W), ("head.b", self.head.b)]
+        return named
+
 
 class AdamW:
     def __init__(self, params, lr=3e-4, betas=(0.9, 0.95), eps=1e-8, weight_decay=0.1):
@@ -162,9 +179,10 @@ class AdamW:
             if p.grad is None:
                 continue
             g = p.grad
-            # weight decay 只壓在權重矩陣上（1 維的 bias / layernorm 不壓）
+            # AdamW：weight decay 直接套在權重上，不經過動量（decoupled）。
+            # 只壓在權重矩陣上（1 維的 bias / layernorm 不壓）。
             if self.weight_decay and p.data.ndim >= 2:
-                g = g + self.weight_decay * p.data
+                p.data -= self.lr * self.weight_decay * p.data
             self.m[i] = b1 * self.m[i] + (1 - b1) * g
             self.v[i] = b2 * self.v[i] + (1 - b2) * g * g
             m_hat = self.m[i] / (1 - b1 ** self.t)
